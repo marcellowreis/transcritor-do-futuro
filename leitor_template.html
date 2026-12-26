@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcritor do Futuro?</title>
+<style>
+
+:root{
+  color-scheme:dark;
+  --blue:#ffb627; --blue-2:#ffc54d; --blue-soft:rgba(255,182,39,.12); --blue-line:rgba(255,182,39,.45);
+  --ink:#eef2fa; --ink-2:#c3cde3; --muted:#8fa0c4; --line:#22386a; --bg:#0b1630; --card:#101f42; --card2:#0d1a38; --on:#1a1200;
+  --azul:#4cc9f0; --rosa:#ff5d8f; --verde:#3ddc84;
+  --ok:#3ddc84; --ok-bg:rgba(61,220,132,.12); --err:#ff5d8f; --err-bg:rgba(255,93,143,.12); --warn:#ffb627; --warn-bg:rgba(255,182,39,.12);
+  --r:14px; --sh:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background-color:var(--bg);background-image:linear-gradient(#16274d 1px,transparent 1px),linear-gradient(90deg,#16274d 1px,transparent 1px);background-size:40px 40px;font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header{background:rgba(13,26,56,.96);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hd{display:flex;align-items:center;gap:28px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink)}
+.logo .mk{width:34px;height:34px;border-radius:9px;background:var(--blue);display:grid;place-items:center}
+.logo small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:-2px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{padding:8px 14px;border-radius:8px;color:var(--ink-2);font-weight:500;text-decoration:none}
+nav a:hover{background:var(--blue-soft);color:var(--blue)}
+.hero{background:linear-gradient(180deg,rgba(13,26,56,.95) 0%,rgba(11,22,48,0) 100%);padding:44px 0 26px}
+.kicker{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--blue-soft);border:1px solid var(--blue-line);padding:4px 10px;border-radius:999px}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:14px 0 10px;max-width:820px}
+.lead{color:var(--ink-2);font-size:16px;max-width:780px;margin:0 0 22px}
+.lead b{color:var(--ink)}
+.search{display:flex;align-items:stretch;background:var(--card2);border:2px solid var(--blue-line);border-radius:16px;box-shadow:var(--sh);padding:6px;gap:6px;transition:.15s}
+.search.drag{border-color:var(--blue);background:var(--blue-soft)}
+.drop{flex:1;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;cursor:pointer;color:var(--muted);min-height:58px}
+.drop:hover{background:rgba(255,255,255,.03)}
+.drop b{color:var(--ink)}
+.btn{background:var(--blue);color:var(--on);border:0;border-radius:11px;padding:0 22px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--blue-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:var(--card2);color:var(--ink-2);border:1px solid var(--line);padding:9px 14px}
+.btn.sec:hover{border-color:var(--blue-line);color:var(--blue)}
+.btn.sm{padding:9px 14px}
+.btn.cancel{background:var(--rosa);color:#2b0412}
+.btn.cancel:hover:not(:disabled){background:#ff7aa3}
+.btn.baixar{background:var(--verde);color:#032b14}
+.btn.baixar:hover:not(:disabled){background:#5ee89c}
+.btn.cancel:disabled,.btn.baixar:disabled{background:var(--card2);color:var(--muted);border:1px solid var(--line);opacity:1}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.opt{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.opt .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.opt .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opt select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--card2);color:var(--ink)}
+.opt select:disabled{opacity:.45}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--card2);padding:7px 14px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--blue-soft);color:var(--blue)}
+.hint{color:var(--muted);font-size:12.5px;margin-top:10px;display:flex;gap:18px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-top:18px}
+.card-h{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:17px;letter-spacing:-.01em}
+.card-h .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.card-b{padding:18px 22px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap}
+.tag.blue{background:var(--blue-soft);color:var(--blue);border-color:var(--blue-line)}
+.prog{height:10px;background:var(--card2);border-radius:999px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--blue);border-radius:999px;transition:width .3s}
+#status{margin-top:10px;color:var(--ink-2);white-space:pre-wrap}
+#status.erro{color:var(--err)}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);background:var(--card2);line-height:1.6;resize:vertical}
+#texto{min-height:300px}
+.titleRow{display:flex;gap:10px;margin-bottom:14px}
+.titleRow input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+details.ia{margin-top:18px;border:1px solid var(--blue-line);background:var(--blue-soft);border-radius:12px;padding:12px 16px}
+details.ia summary{cursor:pointer;font-weight:600;color:var(--blue)}
+details.ia ol{margin:10px 0;padding-left:20px;color:var(--ink-2)}
+details.ia textarea{min-height:110px;margin-top:8px}
+.qz{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.qz .qh{display:flex;gap:10px;align-items:flex-start}
+.qz .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:13px}
+.qz p{margin:3px 0 12px;font-weight:600}
+.qz .ops{display:grid;gap:8px;padding-left:38px}
+.qz .ops button{text-align:left;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:9px 12px;cursor:pointer;color:var(--ink)}
+.qz .ops button:hover:not(:disabled){border-color:var(--blue-line);background:var(--card2)}
+.qz .ops button.certa{border-color:rgba(61,220,132,.55);background:var(--ok-bg);color:var(--ok);font-weight:600}
+.qz .ops button.errada{border-color:rgba(255,93,143,.5);background:var(--err-bg);color:var(--err)}
+.qz .ops button:disabled{cursor:default}
+.qz .exp{display:none;margin:10px 0 0 38px;font-size:13px;color:var(--ink-2);background:var(--card2);border-radius:9px;padding:8px 10px}
+.qz.feito .exp{display:block}
+.placar{font-weight:700;color:var(--blue)}
+.muted{color:var(--muted)}
+.oculto{display:none!important}
+footer{border-top:1px solid var(--line);background:var(--card2);padding:26px 0;color:var(--muted);font-size:12.5px;margin-top:40px}
+.fgrid{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.fgrid .logo{font-size:15px}
+@media (max-width:760px){.opts{grid-template-columns:1fr}.search{flex-direction:column}.btn{min-height:46px}h1{font-size:27px}nav{display:none}}
+
+.search,.opt,.card{background:var(--card)}
+.qz:nth-child(4n+2) .n{background:var(--rosa)} .qz:nth-child(4n+3) .n{background:var(--azul)} .qz:nth-child(4n+4) .n{background:var(--verde)}
+.prog i{background:linear-gradient(90deg,var(--blue),var(--rosa))}
+footer{background:rgba(13,26,56,.96)}
+
+.player{position:sticky;top:64px;z-index:5;background:var(--card);padding:12px 22px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.player audio{width:100%;height:40px}
+.player video{width:100%;max-height:300px;border-radius:10px;background:#000}
+.ferr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ferr input[type=search]{flex:1;min-width:200px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card2);color:var(--ink)}
+.mini{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--ink-2);cursor:pointer}
+.mini:hover{border-color:var(--blue-line);color:var(--blue)}
+.chk{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;margin-left:auto;cursor:pointer}
+#leitor{max-height:480px;overflow:auto;position:relative;padding:2px 22px 10px;line-height:1.8;font-size:15px}
+.bloco .bt{background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;padding:14px 0 4px;font-size:13px;font-family:Consolas,monospace}
+#leitor p{margin:0 0 12px;color:var(--ink-2)}
+#leitor span{cursor:pointer;border-radius:4px;padding:1px 0;transition:background .15s}
+#leitor span:hover{background:rgba(255,255,255,.07)}
+#leitor span.achou{background:rgba(76,201,240,.18)}
+#leitor span.achouAtual{background:rgba(76,201,240,.45);color:#fff}
+#leitor span.atual{background:var(--blue-soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--blue)}
+.dica{margin:0;padding:10px 22px 16px;font-size:12.5px;border-top:1px solid var(--line)}
+.rsec{margin:0 0 22px}
+.rsec h3{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+.rsec h3 .muted{text-transform:none;letter-spacing:0;font-weight:500}
+.fatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.fato{text-align:left;background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.fato:hover{border-color:var(--c)}
+.fato .ft{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c)}
+.fato b{font-size:19px}
+.fato .fc{font-size:12.5px;color:var(--muted)}
+.fato .fm{font-size:12px;color:var(--ink-2);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.chip:hover{border-color:var(--blue-line)}
+.chip small{color:var(--muted);font-weight:500;margin-left:6px}
+.tl{display:grid;gap:10px}
+.ptl{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--ink)}
+.ptl:hover{border-color:var(--blue-line)}
+.ptl .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--on)}
+.ptl .pt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.ptl p{margin:0;color:var(--ink-2)}
+.rtexto{background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:12px;padding:12px 14px;margin:0 0 20px;color:var(--ink);line-height:1.65}
+.botoes-ia{display:flex;gap:8px;flex-wrap:wrap}
+.qz .exp .ouvir{margin-left:8px;background:none;border:0;color:var(--blue);font-weight:600;cursor:pointer;padding:0}
+
+.topo{padding:30px 0 6px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+.aviso{background:var(--warn-bg);border:1px solid var(--blue-line);color:var(--ink);border-radius:10px;padding:10px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+label.btn{display:inline-flex;align-items:center}
+
+</style>
+</head>
+<body>
+<header><div class="wrap hd">
+  <div class="logo"><span class="mk"><svg width="20" height="20" viewBox="0 0 20 20" fill="#1a1200"><rect x="2" y="7" width="2.4" height="6" rx="1.2"/><rect x="6" y="4.5" width="2.4" height="11" rx="1.2"/><rect x="10" y="2.5" width="2.4" height="15" rx="1.2"/><rect x="14" y="5.5" width="2.4" height="9" rx="1.2"/></svg></span><div>Transcritor do Futuro?<small>leitor interativo da transcrição</small></div></div>
+  <nav><a href="#cardTexto">Texto</a><a href="#cardResumo" id="navResumo">Resumo</a><a href="#cardQuiz" id="navQuiz">Quiz</a><a href="#cardIA">IA</a></nav>
+</div></header>
+
+<div class="wrap">
+  <div class="topo">
+    <span class="kicker">● Transcrito no seu computador · <span id="metaModelo"></span></span>
+    <h1 id="titulo"></h1>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="card" id="cardTexto">
+    <div class="card-h"><h2>Transcrição</h2><span class="tag" id="tagPalavras"></span>
+      <div class="acts"><button class="btn sec" id="btnCopiar">Copiar texto</button></div>
+    </div>
+    <div class="player">
+      <div id="player"></div>
+      <div id="semAudio" class="aviso oculto">Não encontrei o áudio no lugar de antes (ele foi movido ou renomeado).
+        <label class="btn sec sm">Localizar o áudio…<input type="file" id="arqMidia" accept="audio/*,video/*" class="oculto"></label></div>
+      <div class="ferr">
+        <input type="search" id="busca" placeholder="Buscar no texto (ex.: anexo, 60%, NBS)…">
+        <button class="mini" id="buscaAnt" title="Anterior (Shift+Enter)">↑</button><button class="mini" id="buscaProx" title="Próximo (Enter)">↓</button>
+        <span class="muted" id="buscaInfo"></span>
+        <label class="chk"><input type="checkbox" id="acompanhar" checked> Acompanhar a fala</label>
+      </div>
+    </div>
+    <div id="leitor"></div>
+    <p class="muted dica">Clique em qualquer frase para ouvir daquele ponto · Espaço: tocar/pausar · ←/→: voltar/avançar 5 s</p>
+  </div>
+
+  <div class="card oculto" id="cardResumo">
+    <div class="card-h"><h2>Resumo</h2><span class="tag blue" id="tagModo">automático</span></div>
+    <div class="card-b" id="resumo"></div>
+  </div>
+
+  <div class="card oculto" id="cardQuiz">
+    <div class="card-h"><h2>Quiz de revisão</h2><span class="placar" id="placar"></span>
+      <div class="acts"><button class="btn sec" id="btnRefazer">Refazer</button></div>
+    </div>
+    <div class="card-b" id="quiz"></div>
+  </div>
+
+  <div class="card" id="cardIA"><div class="card-b">
+    <details class="ia" id="detIA">
+      <summary>Quer um resumo e um quiz reescritos? Use uma IA (grátis) em um clique</summary>
+      <ol>
+        <li>Clique em <b>Abrir no Claude</b> ou <b>Abrir no ChatGPT</b>: o prompt já vai copiado.</li>
+        <li>Na aba que abrir, aperte <b>Ctrl+V</b> e envie.</li>
+        <li>Copie a resposta inteira e cole aqui embaixo.</li>
+        <li>Clique em <b>Gerar com a resposta da IA</b>.</li>
+      </ol>
+      <div class="botoes-ia"><button class="btn sm" id="btnClaude">✦ Abrir no Claude</button><button class="btn sm" id="btnGPT">✦ Abrir no ChatGPT</button><button class="btn sec" id="btnPrompt">Só copiar o prompt</button></div>
+      <textarea id="respIA" placeholder="Cole aqui a resposta da IA (com o bloco JSON no final)…"></textarea>
+      <div style="margin-top:10px"><button class="btn sm" id="btnIA">Gerar com a resposta da IA</button> <span id="statusIA" class="muted"></span></div>
+    </details>
+  </div></div>
+</div>
+
+<footer><div class="wrap fgrid">
+  <div class="logo"><span class="mk"><svg width="20" height="20" viewBox="0 0 20 20" fill="#1a1200"><rect x="2" y="7" width="2.4" height="6" rx="1.2"/><rect x="6" y="4.5" width="2.4" height="11" rx="1.2"/><rect x="10" y="2.5" width="2.4" height="15" rx="1.2"/><rect x="14" y="5.5" width="2.4" height="9" rx="1.2"/></svg></span><div>Transcritor do Futuro?<small>áudio em texto, resumo e quiz</small></div></div>
+  <div style="margin-left:auto" id="rodape"></div>
+</div></footer>
+
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+const D = JSON.parse(document.getElementById('dados').textContent);
+const segmentos = D.segs, $ = id => document.getElementById(id);
+const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), ss = s%60;
+  return (h ? String(h).padStart(2,'0')+':' : '') + String(m).padStart(2,'0') + ':' + String(ss).padStart(2,'0'); };
+const fmtCurto = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), ss = String(s%60).padStart(2,'0');
+  return h ? `${h}:${String(m).padStart(2,'0')}:${ss}` : `${m}:${ss}`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = w => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const embaralhar = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- cabeçalho ----------
+document.title = D.nome + ' · Transcritor do Futuro?';
+$('titulo').textContent = D.nome;
+$('metaModelo').textContent = 'modelo ' + D.modelo;
+$('meta').innerHTML = [`⏱ ${fmt(D.duracao)}`, `📝 ${D.palavras.toLocaleString('pt-BR')} palavras`, `📅 ${esc(D.gerado)}`, `🎧 ${esc(D.arquivo)}`].map(x => `<span>${x}</span>`).join('');
+$('tagPalavras').textContent = `${D.palavras.toLocaleString('pt-BR')} palavras`;
+$('rodape').textContent = 'Gerado pelo robô Transcritor do Futuro? · ' + D.gerado;
+
+// ---------- blocos com tempo ----------
+function estruturaBlocos(){
+  const blocos = []; let bl = null, par = [], iniPar = 0, ultimoFim = 0;
+  const fechaPar = () => { if (par.length) bl.pars.push(par); par = []; };
+  segmentos.forEach((s, i) => {
+    const pausa = i ? s.ini - ultimoFim : 0, fimFrase = par.length && /[.!?…]$/.test(segmentos[par.at(-1)].txt);
+    if (!bl) { bl = {ini:s.ini, fim:s.fim, pars:[]}; iniPar = s.ini; }
+    else if ((pausa > 5 || (s.ini - bl.ini > 240 && fimFrase)) && par.length) { fechaPar(); blocos.push(bl); bl = {ini:s.ini, fim:s.fim, pars:[]}; iniPar = s.ini; }
+    else if ((pausa > 2.5 || s.ini - iniPar > 60) && fimFrase) { fechaPar(); iniPar = s.ini; }
+    par.push(i); bl.fim = s.fim; ultimoFim = s.fim;
+  });
+  if (bl) { fechaPar(); blocos.push(bl); }
+  return blocos;
+}
+const textoBlocos = () => '(Transcrito pelo Transcritor do Futuro?)\n\n' + estruturaBlocos().map(b => `(${fmtCurto(b.ini)} - ${fmtCurto(b.fim)})\n` +
+  b.pars.map(p => p.map(i => segmentos[i].txt).join(' ').replace(/\s+/g, ' ').trim()).join('\n\n')).join('\n\n');
+
+// ---------- player ----------
+let midia = null, segAtual = -1, spans = [], achados = [], achadoIdx = -1;
+function prepararPlayer(src, video){
+  midia = document.createElement(video ? 'video' : 'audio');
+  midia.controls = true; midia.preload = 'metadata'; midia.src = src;
+  $('player').innerHTML = ''; $('player').appendChild(midia);
+  midia.addEventListener('timeupdate', sincronizar);
+  midia.addEventListener('seeked', sincronizar);
+  midia.addEventListener('error', () => $('semAudio').classList.remove('oculto'));
+  midia.addEventListener('loadedmetadata', () => { $('semAudio').classList.add('oculto'); const t = parseFloat((location.hash.match(/t=([\d.]+)/) || [])[1]); if (t) tocar(t, false); });
+}
+prepararPlayer(D.midia, D.video);
+$('arqMidia').onchange = e => { const f = e.target.files[0]; if (f) prepararPlayer(URL.createObjectURL(f), f.type.startsWith('video')); };
+function tocar(t, rolar){
+  if (!midia) return;
+  midia.currentTime = Math.max(0, t - 0.2); midia.play().catch(() => {});
+  if (rolar) $('cardTexto').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function rolarLeitor(sp){
+  const L = $('leitor'), topo = sp.offsetTop, alt = sp.offsetHeight;
+  if (topo < L.scrollTop + 20 || topo + alt > L.scrollTop + L.clientHeight - 20) L.scrollTo({top: topo - L.clientHeight/3, behavior:'smooth'});
+}
+function sincronizar(){
+  if (!midia || !segmentos.length) return;
+  const t = midia.currentTime; let lo = 0, hi = segmentos.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (segmentos[m].ini <= t + 0.05) { r = m; lo = m + 1; } else hi = m - 1; }
+  if (r === segAtual) return;
+  if (spans[segAtual]) spans[segAtual].classList.remove('atual');
+  segAtual = r;
+  if (spans[r]) { spans[r].classList.add('atual'); if ($('acompanhar').checked && !midia.paused) rolarLeitor(spans[r]); }
+}
+function renderLeitor(){
+  $('leitor').innerHTML = estruturaBlocos().map(b => `<div class="bloco"><button class="bt" data-t="${b.ini}">(${fmtCurto(b.ini)} - ${fmtCurto(b.fim)})</button>` +
+    b.pars.map(p => '<p>' + p.map(i => `<span data-i="${i}">${esc(segmentos[i].txt)}</span>`).join(' ') + '</p>').join('') + '</div>').join('');
+  spans = [...$('leitor').querySelectorAll('span[data-i]')];
+}
+$('leitor').addEventListener('click', e => {
+  const sp = e.target.closest('span[data-i]'), bt = e.target.closest('[data-t]');
+  if (sp) tocar(segmentos[+sp.dataset.i].ini); else if (bt) tocar(+bt.dataset.t);
+});
+document.addEventListener('keydown', e => {
+  if (!midia || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); midia.paused ? midia.play() : midia.pause(); }
+  if (e.code === 'ArrowLeft') { e.preventDefault(); midia.currentTime = Math.max(0, midia.currentTime - 5); }
+  if (e.code === 'ArrowRight') { e.preventDefault(); midia.currentTime += 5; }
+});
+function aplicarBusca(pular){
+  const q = norm($('busca').value.trim());
+  spans.forEach(s => s.classList.remove('achou', 'achouAtual'));
+  achados = []; achadoIdx = -1;
+  if (q.length >= 2) spans.forEach((s, i) => { if (norm(segmentos[i].txt).includes(q)) { s.classList.add('achou'); achados.push(i); } });
+  $('buscaInfo').textContent = q.length < 2 ? '' : achados.length ? `${achados.length} trecho(s)` : 'nada encontrado';
+  if (pular && achados.length) proximoAchado(1);
+}
+function proximoAchado(d){
+  if (!achados.length) return;
+  if (achadoIdx >= 0) spans[achados[achadoIdx]].classList.remove('achouAtual');
+  achadoIdx = (achadoIdx + d + achados.length) % achados.length;
+  const sp = spans[achados[achadoIdx]]; sp.classList.add('achouAtual'); rolarLeitor(sp);
+  $('buscaInfo').textContent = `${achadoIdx + 1} de ${achados.length}`;
+}
+let tBusca = null;
+$('busca').addEventListener('input', () => { clearTimeout(tBusca); tBusca = setTimeout(() => aplicarBusca(true), 250); });
+$('busca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); proximoAchado(e.shiftKey ? -1 : 1); } });
+$('buscaAnt').onclick = () => proximoAchado(-1);
+$('buscaProx').onclick = () => proximoAchado(1);
+function buscarNoTexto(termo){ $('busca').value = termo; aplicarBusca(true); $('cardTexto').scrollIntoView({behavior:'smooth', block:'start'}); }
+async function copiar(txt){
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+}
+$('btnCopiar').onclick = async () => { await copiar(textoBlocos()); $('btnCopiar').textContent = 'Copiado!'; setTimeout(() => $('btnCopiar').textContent = 'Copiar texto', 2000); };
+
+// ---------- resumo ----------
+const TIPO_FATO = {lei:{nome:'Lei', cor:'var(--blue)'}, artigo:{nome:'Artigo', cor:'var(--azul)'}, anexo:{nome:'Anexo', cor:'var(--rosa)'},
+  pct:{nome:'Percentual', cor:'var(--verde)'}, data:{nome:'Data', cor:'var(--azul)'}, ano:{nome:'Ano', cor:'var(--blue)'}};
+function renderResumo(res){
+  const fatos = D.fatos || {lista:[], termos:[]}, h = [];
+  if (res.ia && res.texto) h.push(`<p class="rtexto">${esc(res.texto)}</p>`);
+  const porTipo = {}; fatos.lista.forEach(x => (porTipo[x.tipo] = porTipo[x.tipo] || []).push(x));
+  const escolhidos = ['lei','artigo','anexo','pct','data','ano'].flatMap(tp => (porTipo[tp] || []).slice(0, tp === 'ano' ? 3 : 6));
+  if (escolhidos.length) h.push('<div class="rsec"><h3>Fatos citados <span class="muted">· clique para ouvir onde foi dito</span></h3><div class="fatos">' + escolhidos.map(x =>
+    `<button class="fato" style="--c:${TIPO_FATO[x.tipo].cor}" data-ts="${x.tempos.join(',')}" data-k="0">
+      <span class="ft">${TIPO_FATO[x.tipo].nome}</span><b>${esc(x.rotulo)}</b>${x.contexto ? `<span class="fc">${esc(x.contexto)}…</span>` : ''}
+      <span class="fm">▶ ${fmt(x.tempos[0])}${x.vezes > 1 ? ` · citado ${x.vezes}x` : ''}</span></button>`).join('') + '</div></div>');
+  const chips = fatos.termos.length ? fatos.termos : (res.palavras_chave || []).map(p => ({nome:p}));
+  if (chips.length) h.push('<div class="rsec"><h3>Termos e assuntos <span class="muted">· clique para achar no texto</span></h3><div class="chips">' +
+    chips.map(c => `<button class="chip" data-busca="${esc(c.nome.replace(/\s*\(.*\)$/, ''))}">${esc(c.nome)}${c.vezes ? `<small>${c.vezes}x</small>` : ''}</button>`).join('') + '</div></div>');
+  if (res.partes && res.partes.length) h.push('<div class="rsec"><h3>Linha do tempo <span class="muted">· clique para ouvir o trecho</span></h3><div class="tl">' + res.partes.map((p, i) =>
+    `<button class="ptl" data-t="${p.t_resumo ?? p.ini}"><span class="n" style="background:${['var(--blue)','var(--rosa)','var(--azul)','var(--verde)'][i%4]}">${i+1}</span>
+      <div><div class="pt"><b>${esc(p.titulo)}</b><span class="tag">${fmt(p.ini)} – ${fmt(p.fim)}</span></div><p>${esc(res.ia ? p.resumo : '“' + p.resumo + '”')}</p></div></button>`).join('') + '</div></div>');
+  $('resumo').innerHTML = h.join('');
+  $('tagModo').textContent = res.ia ? 'com IA' : 'automático';
+  $('cardResumo').classList.remove('oculto');
+}
+$('resumo').addEventListener('click', e => {
+  const fato = e.target.closest('.fato'), chip = e.target.closest('.chip'), p = e.target.closest('.ptl');
+  if (fato) { const ts = fato.dataset.ts.split(',').map(Number), k = +fato.dataset.k; tocar(ts[k % ts.length], true); fato.dataset.k = k + 1;
+    if (ts.length > 1) fato.querySelector('.fm').textContent = `▶ ${fmt(ts[(k + 1) % ts.length])} · próxima de ${ts.length} citações`; }
+  else if (chip) buscarNoTexto(chip.dataset.busca);
+  else if (p) tocar(+p.dataset.t, true);
+});
+
+// ---------- quiz ----------
+let quizAtual = [];
+function mostrarQuiz(lista, ia){
+  quizAtual = lista; $('cardQuiz').classList.remove('oculto');
+  if (!lista.length) { $('quiz').innerHTML = '<p class="muted">Não deu para montar perguntas automáticas com este áudio. Use a opção com IA.</p>'; $('placar').textContent = ''; return; }
+  let acertos = 0, feitas = 0;
+  const atual = () => $('placar').textContent = `${acertos} de ${feitas} certas · ${lista.length} perguntas${ia ? ' · geradas com IA' : ''}`;
+  $('quiz').innerHTML = '';
+  lista.forEach((q, i) => {
+    const d = document.createElement('div'); d.className = 'qz';
+    d.innerHTML = `<div class="qh"><span class="n">${i+1}</span><p></p></div><div class="ops"></div><div class="exp"><span></span></div>`;
+    d.querySelector('p').textContent = q.pergunta;
+    d.querySelector('.exp span').textContent = q.explicacao || '';
+    if (q.ini !== undefined && q.ini !== null) { const b = document.createElement('button'); b.className = 'ouvir'; b.textContent = '▶ ouvir o trecho'; b.onclick = () => tocar(q.ini, true); d.querySelector('.exp').appendChild(b); }
+    q.opcoes.forEach((o, k) => {
+      const b = document.createElement('button'); b.textContent = `${'ABCD'[k]}) ${o}`;
+      b.onclick = () => {
+        d.querySelectorAll('.ops button').forEach((x, j) => { x.disabled = true; if (j === q.correta) x.classList.add('certa'); });
+        if (k !== q.correta) b.classList.add('errada'); else acertos++;
+        feitas++; d.classList.add('feito'); atual();
+      };
+      d.querySelector('.ops').appendChild(b);
+    });
+    $('quiz').appendChild(d);
+  });
+  atual();
+}
+$('btnRefazer').onclick = () => mostrarQuiz(quizAtual.map(q => { const ord = embaralhar(q.opcoes.map((o, k) => k)); return {...q, opcoes: ord.map(k => q.opcoes[k]), correta: ord.indexOf(q.correta)}; }), $('placar').textContent.includes('IA'));
+
+// ---------- IA em um clique ----------
+async function abrirIA(url, nome){
+  const ok = await copiar(D.prompt); window.open(url, '_blank', 'noopener'); $('detIA').open = true;
+  $('statusIA').textContent = ok ? `Prompt copiado e ${nome} aberto. Lá, aperte Ctrl+V e envie.` : 'Não consegui copiar sozinho: use "Só copiar o prompt".';
+}
+$('btnClaude').onclick = () => abrirIA('https://claude.ai/new', 'o Claude');
+$('btnGPT').onclick = () => abrirIA('https://chatgpt.com/', 'o ChatGPT');
+$('btnPrompt').onclick = async () => { const ok = await copiar(D.prompt); $('statusIA').textContent = ok ? 'Prompt copiado!' : 'Não consegui copiar.'; };
+const seg = t => String(t||'0').split(':').map(Number).reduce((a, b) => a*60 + (b||0), 0);
+$('btnIA').onclick = () => {
+  try {
+    const txt = $('respIA').value, ini = txt.indexOf('{"') >= 0 ? txt.indexOf('{"') : txt.indexOf('{'), fim = txt.lastIndexOf('}');
+    if (ini < 0 || fim <= ini) throw new Error('não achei o bloco JSON na resposta. Copie a resposta inteira, até o fim.');
+    const j = JSON.parse(txt.slice(ini, fim + 1));
+    if (j.partes && j.partes.length) renderResumo({ia:true, texto:j.resumo || '', partes:j.partes.slice(0, 8).map(p => ({ini:seg(p.inicio), fim:seg(p.fim), titulo:p.titulo || '', resumo:p.resumo || ''}))});
+    if (j.quiz && j.quiz.length) mostrarQuiz(j.quiz.filter(q => q.opcoes && q.opcoes.length >= 2).map(q => ({pergunta:q.pergunta, opcoes:q.opcoes.slice(0,4), correta:Number(q.correta)||0, explicacao:q.explicacao||'', ini:q.minuto ? seg(q.minuto) : undefined})), true);
+    $('statusIA').textContent = 'Pronto! Resumo e quiz atualizados com a resposta da IA.';
+    $('cardResumo').scrollIntoView({behavior:'smooth'});
+  } catch (e) { $('statusIA').textContent = 'Ops: ' + e.message; }
+};
+
+// ---------- início ----------
+renderLeitor();
+if (D.resumo) renderResumo(D.resumo); else $('navResumo').classList.add('oculto');
+if (D.quiz) mostrarQuiz(D.quiz, false); else $('navQuiz').classList.add('oculto');
+</script>
+</body>
+</html>
