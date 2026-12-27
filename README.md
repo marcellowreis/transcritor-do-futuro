@@ -54,7 +54,7 @@ O andamento de transcrições interrompidas fica em `recuperacao`.
 - Busca no texto; atalhos: **Espaço** tocar/pausar, **← / →** voltar/avançar 5 s.
 - **Fatos citados**: leis, artigos, anexos, percentuais, datas e anos, com o minuto e quantas vezes apareceu.
 - Termos técnicos (CBS, IBS, NBS, NCM, cClassTrib...), linha do tempo e quiz, tudo clicável.
-- **IA em um clique**: copia o prompt e abre o Claude ou o ChatGPT; cole a resposta de volta e o resumo/quiz são reescritos.
+- **IA em um clique**: copia o prompt e abre o Claude, o ChatGPT ou o Gemini; cole a resposta de volta e o resumo/quiz são reescritos.
 - O Leitor aponta para o áudio original. Se você mover o áudio, ele oferece "Localizar o áudio".
 
 ## Outras funções

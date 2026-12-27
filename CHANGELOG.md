@@ -1,5 +1,13 @@
 # Histórico de versões — Transcritor do Futuro?
 
+## 1.0.2 — 27/12/2026
+- Corrigido: número que não é ano virava "fato" e pergunta do quiz (ex.: "aula de número 6" ouvido como "aula de 2006").
+  Agora um ano só conta quando aparece num jeito de falar de data ou prazo ("em 2027", "até 2033", "a partir de 2026",
+  "nº 6 de 2026", "31 de dezembro de 2032").
+- Saídas que vêm marcadas por padrão: só o TXT e o Leitor interativo (resumo e quiz já estão dentro do Leitor;
+  a legenda SRT é para vídeo). Os outros continuam disponíveis para marcar.
+- Leitor interativo: novo botão "Abrir no Gemini", ao lado do Claude e do ChatGPT.
+
 ## 1.0.1 — 27/12/2026
 - Corrigido: erro ao salvar quando o caminho da pasta + nome do arquivo passava de 260 caracteres (limite do Windows).
   Agora os nomes são encurtados só quando precisa e o robô usa o modo de caminho longo do Windows.

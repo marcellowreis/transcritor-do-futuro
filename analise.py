@@ -161,6 +161,7 @@ RE_ANEXO = re.compile(r'\b[Aa]nexo\s+(\d{1,2}(?!\d|[.,]\d)|[IVXL]{1,5}(?![A-Za-z
 RE_PCT = re.compile(r'(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:%|por\s*cento)', re.I)
 RE_PCT_PAL = re.compile(r'\b(dez|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem)\s+por\s*cento', re.I)
 RE_ANO = re.compile(r'(?<!\d[ .\-/])(?<![\d.\-/])\b(20[0-5]\d)\b(?![.\-/]?\d)')
+CONTEXTO_ANO = re.compile(r'(?:\b(?:em|at[ée]|desde|partir de|ano de|ano|anos|in[íi]cio de|final de|fim de|meados de|entre|e|vigor em|vig[êe]ncia em)|\d+[ºo°]?\s+de)\s*$', re.I)
 TEM_FATO = re.compile(r'lei complementar|\bLC\s*\d|artigo\s*\d|\bart\.\s*\d|anexo\s+\S|\d\s*(%|por\s*cento)|\b(19|20)\d{2}\b', re.I)
 
 def _antes(txt, idx):
@@ -225,6 +226,10 @@ def extrair_fatos(segs):
             val = DEZ_PAL[norm(m.group(1))]; r = f"{val}%"
             add('pct', r, r, val, f, m.group(0), _antes(txt, txt.find(m.group(0))))
         for m in RE_ANO.finditer(t):
+            # só conta como ano quando vem num jeito de falar de data/prazo ("em 2027", "até 2033", "nº 6 de 2026"),
+            # para não virar fato um "aula de 2006" que na verdade era "aula de número 6"
+            if not CONTEXTO_ANO.search(t[max(0, m.start() - 30):m.start()]):
+                continue
             add('ano', m.group(1), m.group(1), int(m.group(1)), f, m.group(0), _antes(txt, m.start()))
     for x in mapa.values():
         if x.get('ano'): x['rotulo'] += '/' + x['ano']

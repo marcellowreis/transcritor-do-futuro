@@ -17,10 +17,10 @@ EXT_VIDEO = ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.mpeg', '.mpg', '.3gp')
 SAIDAS = [  # chave, rótulo na tela, padrão
     ('txt',    'TXT em blocos com tempo', True),
     ('linhas', 'TXT linha a linha', False),
-    ('srt',    'Legenda (SRT)',                                 True),
+    ('srt',    'Legenda (SRT) — para vídeo', False),
     ('leitor', 'Leitor interativo (HTML com o áudio)', True),
-    ('resumo', 'Resumo (TXT)',                                  True),
-    ('quiz',   'Quiz com gabarito (TXT)',                       True),
+    ('resumo', 'Resumo (TXT)', False),
+    ('quiz',   'Quiz com gabarito (TXT)', False),
     ('prompt', 'Prompt para IA (TXT)', False),
 ]
 

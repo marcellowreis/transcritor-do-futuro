@@ -199,12 +199,12 @@ label.btn{display:inline-flex;align-items:center}
     <details class="ia" id="detIA">
       <summary>Quer um resumo e um quiz reescritos? Use uma IA (grátis) em um clique</summary>
       <ol>
-        <li>Clique em <b>Abrir no Claude</b> ou <b>Abrir no ChatGPT</b>: o prompt já vai copiado.</li>
+        <li>Clique em <b>Abrir no Claude</b>, <b>Abrir no ChatGPT</b> ou <b>Abrir no Gemini</b>: o prompt já vai copiado.</li>
         <li>Na aba que abrir, aperte <b>Ctrl+V</b> e envie.</li>
         <li>Copie a resposta inteira e cole aqui embaixo.</li>
         <li>Clique em <b>Gerar com a resposta da IA</b>.</li>
       </ol>
-      <div class="botoes-ia"><button class="btn sm" id="btnClaude">✦ Abrir no Claude</button><button class="btn sm" id="btnGPT">✦ Abrir no ChatGPT</button><button class="btn sec" id="btnPrompt">Só copiar o prompt</button></div>
+      <div class="botoes-ia"><button class="btn sm" id="btnClaude">✦ Abrir no Claude</button><button class="btn sm" id="btnGPT">✦ Abrir no ChatGPT</button><button class="btn sm" id="btnGemini">✦ Abrir no Gemini</button><button class="btn sec" id="btnPrompt">Só copiar o prompt</button></div>
       <textarea id="respIA" placeholder="Cole aqui a resposta da IA (com o bloco JSON no final)…"></textarea>
       <div style="margin-top:10px"><button class="btn sm" id="btnIA">Gerar com a resposta da IA</button> <span id="statusIA" class="muted"></span></div>
     </details>
@@ -392,6 +392,7 @@ async function abrirIA(url, nome){
 }
 $('btnClaude').onclick = () => abrirIA('https://claude.ai/new', 'o Claude');
 $('btnGPT').onclick = () => abrirIA('https://chatgpt.com/', 'o ChatGPT');
+$('btnGemini').onclick = () => abrirIA('https://gemini.google.com/app', 'o Gemini');
 $('btnPrompt').onclick = async () => { const ok = await copiar(D.prompt); $('statusIA').textContent = ok ? 'Prompt copiado!' : 'Não consegui copiar.'; };
 const seg = t => String(t||'0').split(':').map(Number).reduce((a, b) => a*60 + (b||0), 0);
 $('btnIA').onclick = () => {
