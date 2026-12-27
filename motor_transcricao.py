@@ -217,12 +217,18 @@ def limpar_texto(txt):
         return ''
     return txt
 
-def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None, threads=None):
+def nucleos_auto():
+    """núcleos físicos (aproximado): em processadores com 2 linhas por núcleo, usar todas costuma deixar mais lento."""
+    n = os.cpu_count() or 2
+    return max(1, n // 2) if n >= 4 else n
+
+def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None, threads=None, inicio_s=0.0):
     """
     audio: numpy float32 16 kHz mono. Devolve lista de segmentos {'ini','fim','txt'}.
     progresso(feito_s, total_s, segmento_ou_None) é chamado durante o processo.
+    inicio_s: continua a partir deste ponto do áudio (para retomar uma transcrição interrompida).
     """
-    threads = threads or max(1, (os.cpu_count() or 2) - 1)
+    threads = threads or nucleos_auto()
     rec = _reconhecedor(mid, idioma, threads)
     vad = _vad(threads)
     total = len(audio) / TAXA
@@ -235,7 +241,7 @@ def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None,
             if cancelado and cancelado():
                 raise Cancelado()
             s = vad.front
-            ini = s.start / TAXA
+            ini = s.start / TAXA + inicio_s
             amostras = np.array(s.samples, dtype=np.float32)
             vad.pop()
             if len(amostras) < TAXA * 0.4:
@@ -253,6 +259,9 @@ def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None,
                 progresso(seg['fim'], total, seg)
 
     passo = TAXA * 5  # alimenta o detector de fala de 5 em 5 segundos
+    comeco = int(max(0.0, inicio_s) * TAXA)
+    if comeco:
+        audio = audio[comeco:]
     for i in range(0, len(audio), passo):
         if cancelado and cancelado():
             raise Cancelado()
@@ -261,7 +270,7 @@ def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None,
             vad.accept_waveform(bloco[k:k + janela])
         processar_fila()
         if progresso:
-            progresso(min(total, (i + passo) / TAXA), total, None)
+            progresso(min(total, inicio_s + (i + passo) / TAXA), total, None)
     vad.flush()
     processar_fila()
     return segs

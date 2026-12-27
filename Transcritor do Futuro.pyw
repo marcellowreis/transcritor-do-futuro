@@ -47,8 +47,11 @@ AJUDA = """TRANSCRITOR DO FUTURO? — COMO USAR
    (o que já terminou fica salvo). Dê dois cliques num arquivo pronto para abrir o Leitor.
 
 ONDE FICAM OS ARQUIVOS
-   Por padrão: pasta do áudio > "Transcrições" > nome do áudio. Lá ficam o TXT, a legenda,
-   o resumo, o quiz, o Leitor (HTML) e um "_dados.json" (a transcrição em si).
+   Por padrão, na mesma pasta do áudio, com o mesmo nome (ex.: Aula 01.mp3 -> Aula 01.txt),
+   sem criar pasta nova. Marque só as saídas que quiser: se marcar só o TXT, sai só o TXT.
+   Também dá para salvar numa pasta "Transcrições" ao lado do áudio ou numa pasta escolhida.
+   A transcrição em si fica guardada na pasta "transcricoes" do robô (para reaproveitar,
+   continuar e buscar), sem bagunçar a pasta das suas aulas.
 
 LEITOR INTERATIVO (HTML)
    Abre no Chrome/Edge: o áudio toca junto com o texto, a frase falada fica destacada,
@@ -57,12 +60,21 @@ LEITOR INTERATIVO (HTML)
    reescritos com IA (Claude ou ChatGPT) em um clique.
    Atalhos no Leitor: Espaço = tocar/pausar · ← / → = voltar/avançar 5 s.
 
+CONTINUAR DE ONDE PAROU
+   O robô guarda o andamento a cada 2 minutos. Se você cancelar, der erro ou o computador
+   desligar, na próxima vez ele continua daquele ponto (no mesmo modelo e idioma).
+
+VELOCIDADE
+   Depende do processador. Em computador mais antigo, prefira o modelo "Rápido (base)".
+   "Núcleos": deixe em Automático; se quiser, teste outros números e compare a velocidade
+   que aparece na tela (ex.: "1.5x o tempo real").
+
 REAPROVEITAR
    Se o arquivo já foi transcrito, o robô reaproveita a transcrição e só refaz resumo,
    quiz e saídas (rápido). Para forçar uma nova transcrição, desmarque "Reaproveitar".
 
 BUSCAR EM TODAS AS AULAS  [F3]
-   Procura uma palavra em todas as transcrições de uma pasta e mostra a aula e o minuto.
+   Procura uma palavra em todas as transcrições já feitas e mostra a aula e o minuto.
    Dois cliques no resultado abre o Leitor já naquele ponto.
 
 REDE BLOQUEADA (EMPRESA)
@@ -95,7 +107,7 @@ class App:
             return {}
 
     def _salvar_config(self):
-        cfg = {'modelo': self.v_modelo.get(), 'idioma': self.v_idioma.get(), 'resumo_on': self.v_resumo.get(), 'K': self.v_K.get(),
+        cfg = {'modelo': self.v_modelo.get(), 'idioma': self.v_idioma.get(), 'nucleos': self.v_nucleos.get(), 'resumo_on': self.v_resumo.get(), 'K': self.v_K.get(),
                'quiz_on': self.v_quiz.get(), 'N': self.v_N.get(), 'reaproveitar': self.v_reap.get(), 'pasta_modo': self.v_pasta_modo.get(),
                'pasta_saida': self.v_pasta.get(), 'saidas': {k: v.get() for k, v in self.v_saidas.items()}, 'ultima_pasta': self.cfg.get('ultima_pasta', '')}
         try:
@@ -284,6 +296,11 @@ class App:
         tk.Label(g, text='Idioma', bg=CARD, fg=TINTA2).grid(row=1, column=0, sticky='w', pady=4)
         self.v_idioma = tk.StringVar(value=self.cfg.get('idioma') if self.cfg.get('idioma') in M.IDIOMAS else 'Português')
         ttk.Combobox(g, textvariable=self.v_idioma, values=list(M.IDIOMAS), state='readonly').grid(row=1, column=1, sticky='ew', padx=(10, 0), pady=4)
+        tk.Label(g, text='Núcleos', bg=CARD, fg=TINTA2).grid(row=2, column=0, sticky='w', pady=4)
+        n_cpu = os.cpu_count() or 2
+        self.op_nucleos = [f'Automático ({M.nucleos_auto()})'] + [str(i) for i in range(1, n_cpu + 1)]
+        self.v_nucleos = tk.StringVar(value=self.cfg.get('nucleos') if self.cfg.get('nucleos') in self.op_nucleos else self.op_nucleos[0])
+        ttk.Combobox(g, textvariable=self.v_nucleos, values=self.op_nucleos, state='readonly').grid(row=2, column=1, sticky='ew', padx=(10, 0), pady=4)
 
         tk.Frame(b2, bg=LINHA, height=1).pack(fill='x', pady=10)
         g2 = tk.Frame(b2, bg=CARD)
@@ -314,12 +331,14 @@ class App:
 
         tk.Frame(b2, bg=LINHA, height=1).pack(fill='x', pady=10)
         tk.Label(b2, text='Onde salvar', bg=CARD, fg=TINTA2).pack(anchor='w')
-        self.v_pasta_modo = tk.StringVar(value=self.cfg.get('pasta_modo', 'junto'))
+        modo_salvo = self.cfg.get('pasta_modo', 'junto')
+        self.v_pasta_modo = tk.StringVar(value=modo_salvo if modo_salvo in ('junto', 'subpasta', 'outra') else 'junto')
         self.v_pasta = tk.StringVar(value=self.cfg.get('pasta_saida', ''))
-        ttk.Radiobutton(b2, text='Junto do áudio (pasta "Transcrições")', value='junto', variable=self.v_pasta_modo).pack(anchor='w', pady=1)
+        for chave_modo, rotulo_modo in S.MODOS_PASTA[:2]:
+            ttk.Radiobutton(b2, text=rotulo_modo, value=chave_modo, variable=self.v_pasta_modo).pack(anchor='w', pady=1)
         lp = tk.Frame(b2, bg=CARD)
         lp.pack(fill='x', pady=1)
-        ttk.Radiobutton(lp, text='Nesta pasta:', value='outra', variable=self.v_pasta_modo).pack(side='left')
+        ttk.Radiobutton(lp, text=S.MODOS_PASTA[2][1], value='outra', variable=self.v_pasta_modo).pack(side='left')
         self._botao_sec(lp, 'Escolher...', self.escolher_pasta_saida).pack(side='right')
         tk.Label(b2, textvariable=self.v_pasta, bg=CARD, fg=SUAVE, font=(FONTE, 8), anchor='w', wraplength=380, justify='left').pack(fill='x')
 
@@ -340,6 +359,10 @@ class App:
         r.protocol('WM_DELETE_WINDOW', self.sair)
 
     # ------------------------------------------------------------ utilidades
+    def _threads(self):
+        v = self.v_nucleos.get()
+        return int(v) if v.isdigit() else self.M.nucleos_auto()
+
     def _modelo_id(self):
         return self.nomes_modelo.get(self.v_modelo.get(), 'turbo')
 
@@ -407,10 +430,17 @@ class App:
                 continue
             dur = self.M.duracao_arquivo(c)
             iid = self.tree.insert('', 'end', text='  ' + c.name, values=(self._fmt(dur), 'na fila'))
-            feito = self.S.carregar_dados(c, self._pasta_saida())
+            feito = self.S.carregar_dados(c)
             item = {'caminho': c, 'iid': iid, 'dur': dur, 'status': 'fila', 'pasta': None}
             if feito:
                 self.tree.set(iid, 'status', 'já transcrito (reaproveita)')
+            else:
+                try:
+                    a = self.S.ler_andamento(c, self._modelo_id(), self.M.IDIOMAS[self.v_idioma.get()])
+                except Exception:
+                    a = None
+                if a:
+                    self.tree.set(iid, 'status', f'parou em {self._fmt(a["segs"][-1]["fim"])} (continua de lá)')
             self.fila.append(item)
             novos += 1
             ja.add(str(c))
@@ -460,9 +490,9 @@ class App:
             return
         html = item.get('leitor')
         if not html:
-            p = self.S.pasta_destino(item['caminho'], self._pasta_saida())
-            cand = p / (self.S.nome_seguro(item['caminho'].stem) + '_leitor.html')
-            html = cand if cand.exists() else None
+            d = self.S.carregar_dados(item['caminho']) or {}
+            cand = d.get('leitor')
+            html = cand if cand and os.path.exists(self.S.caminho_win(cand)) else None
         if html:
             self.abrir_leitor(html)
         else:
@@ -477,11 +507,14 @@ class App:
     def _pasta_saida(self):
         return self.v_pasta.get() if self.v_pasta_modo.get() == 'outra' and self.v_pasta.get() else None
 
+    def _modo_pasta(self):
+        return 'outra' if self._pasta_saida() else ('subpasta' if self.v_pasta_modo.get() == 'subpasta' else 'junto')
+
     def abrir_saida(self):
         sel = self.tree.selection()
         item = next((i for i in self.fila if sel and i['iid'] == sel[0]), None) or next((i for i in reversed(self.fila) if i.get('pasta')), None)
         if item:
-            p = item.get('pasta') or self.S.pasta_destino(item['caminho'], self._pasta_saida())
+            p = item.get('pasta') or self.S.pasta_destino(item['caminho'], self._modo_pasta(), self._pasta_saida())
             if not Path(p).exists():
                 p = Path(p).parent
             if Path(p).exists():
@@ -556,7 +589,7 @@ class App:
 
     def opcoes(self):
         o = {k: v.get() for k, v in self.v_saidas.items()}
-        o.update(K=int(self.v_K.get()), N=int(self.v_N.get()), resumo_on=self.v_resumo.get(), quiz_on=self.v_quiz.get(), pasta_saida=self._pasta_saida())
+        o.update(K=int(self.v_K.get()), N=int(self.v_N.get()), resumo_on=self.v_resumo.get(), quiz_on=self.v_quiz.get(), pasta_modo=self._modo_pasta(), pasta_saida=self._pasta_saida())
         return o
 
     def iniciar(self):
@@ -571,7 +604,7 @@ class App:
             return
         self._salvar_config()
         mid = self._modelo_id()
-        precisa_modelo = not (self.v_reap.get() and all(self.S.carregar_dados(i['caminho'], self._pasta_saida()) for i in pend))
+        precisa_modelo = not (self.v_reap.get() and all(self.S.carregar_dados(i['caminho']) for i in pend))
         if precisa_modelo and not (self.M.modelo_instalado(mid) and self.M.vad_instalado()):
             if messagebox.askyesno('Baixar o modelo', f'O modelo "{self.v_modelo.get()}" ainda não está no computador.\n\n'
                                    f'Baixar agora? São cerca de {self.M.MODELOS[mid]["mb"]} MB, só na primeira vez.\n'
@@ -584,14 +617,16 @@ class App:
         idioma = self.M.IDIOMAS[self.v_idioma.get()]
         reap = self.v_reap.get()
         nome_modelo = self.v_modelo.get().split(' — ')[0]
-        threading.Thread(target=self._trabalho, args=(pend, mid, nome_modelo, idioma, opc, reap), daemon=True).start()
+        threads = self._threads()
+        self.escrever(f'Usando {threads} núcleo(s) do processador · modelo {nome_modelo}.')
+        threading.Thread(target=self._trabalho, args=(pend, mid, nome_modelo, idioma, opc, reap, threads), daemon=True).start()
 
     def cancelar_tudo(self):
         if self.rodando:
             self.cancelar.set()
             self.l_status.config(text='Cancelando... (termina o trecho atual)')
 
-    def _trabalho(self, itens, mid, nome_modelo, idioma, opc, reap):
+    def _trabalho(self, itens, mid, nome_modelo, idioma, opc, reap, threads):
         M, S, put = self.M, self.S, self.msgs.put
         total_audio = sum(i['dur'] or 0 for i in itens) or 1
         feito_audio = 0
@@ -601,8 +636,9 @@ class App:
                 break
             c, iid = item['caminho'], item['iid']
             dur = item['dur'] or 0
+            acumulados = []
             try:
-                dados = S.carregar_dados(c, opc['pasta_saida']) if reap else None
+                dados = S.carregar_dados(c) if reap else None
                 if dados:
                     put(('item', iid, 'reaproveitando a transcrição...', 'rodando'))
                     put(('log', f'[{n}/{len(itens)}] {c.name}: transcrição já existe, refazendo só as saídas.', None))
@@ -611,29 +647,50 @@ class App:
                     put(('status', f'[{n}/{len(itens)}] {c.name} · lendo o áudio...', 0))
                     audio = M.carregar_audio(c, lambda t, tot: put(('status', f'[{n}/{len(itens)}] {c.name} · lendo o áudio... {self._fmt(t)}', 0)), self.cancelar.is_set)
                     dur = len(audio) / M.TAXA
+                    # continua de onde parou, se uma transcrição anterior foi interrompida
+                    andamento = S.ler_andamento(c, mid, idioma)
+                    inicio = 0.0
+                    if andamento:
+                        acumulados = list(andamento['segs'])
+                        inicio = float(andamento['segs'][-1]['fim'])
+                        put(('log', f'[{n}/{len(itens)}] {c.name}: continuando de onde parou ({self._fmt(inicio)}).', 'ok'))
                     t0 = time.time()
                     ultimo = [0]
+                    salvo = [time.time()]
+                    avisou = [False]
 
-                    def prog(feito, tot, seg, n=n, c=c, iid=iid, t0=t0, base=feito_audio):
+                    def prog(feito, tot, seg, n=n, c=c, iid=iid, t0=t0, base=feito_audio, inicio=inicio):
                         agora = time.time()
+                        if seg is not None:
+                            acumulados.append(seg)
+                            if agora - salvo[0] > 120:  # guarda o andamento a cada 2 minutos
+                                salvo[0] = agora
+                                S.salvar_andamento(c, acumulados, feito, mid, idioma)
                         if seg is None and agora - ultimo[0] < 0.5:
                             return
                         ultimo[0] = agora
                         pct = feito / tot * 100 if tot else 0
                         gasto = agora - t0
-                        eta = gasto / feito * (tot - feito) if feito > 15 else None
-                        vel = feito / gasto if gasto > 1 else 0
+                        andou = feito - inicio
+                        eta = gasto / andou * (tot - feito) if andou > 15 else None
+                        vel = andou / gasto if gasto > 1 else 0
                         txt = f'[{n}/{len(itens)}] {c.name} · {self._fmt(feito)} de {self._fmt(tot)} ({pct:.0f}%)'
                         if eta is not None:
                             txt += f' · faltam ~{self._fmt(eta)} · {vel:.1f}x o tempo real'
                         put(('status', txt, pct))
                         put(('geral', (base + feito) / total_audio * 100, time.time() - t_inicio))
                         put(('item', iid, f'transcrevendo {pct:.0f}%', 'rodando'))
-                    segs = M.transcrever(audio, mid, idioma, prog, self.cancelar.is_set)
+                        if not avisou[0] and gasto > 120 and vel and vel < 0.8 and mid != 'base':
+                            avisou[0] = True
+                            put(('log', f'    Aviso: neste computador o modelo está a {vel:.1f}x o tempo real (mais lento que o próprio áudio). '
+                                        'Se tiver pressa: Cancelar, trocar para "Rápido (base)" e Transcrever (ele continua de onde parou só no mesmo modelo).', 'erro'))
+                    segs = M.transcrever(audio, mid, idioma, prog, self.cancelar.is_set, threads=threads, inicio_s=inicio)
                     del audio
-                    S.salvar_dados(c, segs, dur, nome_modelo, idioma, opc['pasta_saida'])
-                    dados = S.carregar_dados(c, opc['pasta_saida'])
-                    put(('log', f'[{n}/{len(itens)}] {c.name}: transcrito em {self._fmt(time.time() - t0)} ({len(segs)} trechos).', 'ok'))
+                    todos = (andamento['segs'] if andamento else []) + segs
+                    S.salvar_dados(c, todos, dur, nome_modelo, idioma)
+                    S.apagar_andamento(c)
+                    dados = S.carregar_dados(c)
+                    put(('log', f'[{n}/{len(itens)}] {c.name}: transcrito em {self._fmt(time.time() - t0)} ({len(todos)} trechos).', 'ok'))
                 put(('item', iid, 'gerando resumo, quiz e arquivos...', 'rodando'))
                 r = S.gerar_saidas(c, dados, opc)
                 item['pasta'] = r['pasta']
@@ -643,16 +700,22 @@ class App:
                 put(('item', iid, f'✓ pronto · {len(r["arquivos"])} arquivo(s) · {nf} fato(s)', 'ok'))
                 put(('log', f'    salvo em: {r["pasta"]}', None))
             except M.Cancelado:
-                put(('item', iid, 'cancelado', 'erro'))
+                if acumulados:
+                    S.salvar_andamento(c, acumulados, acumulados[-1]['fim'], mid, idioma)
+                    put(('item', iid, f'parou em {self._fmt(acumulados[-1]["fim"])} (continua de lá)', 'erro'))
+                else:
+                    put(('item', iid, 'cancelado', 'erro'))
                 break
             except Exception as e:
+                if acumulados:
+                    S.salvar_andamento(c, acumulados, acumulados[-1]['fim'], mid, idioma)
                 item['status'] = 'erro'
                 put(('item', iid, f'erro: {e}', 'erro'))
                 put(('log', f'[{n}/{len(itens)}] {c.name}: ERRO {type(e).__name__}: {e}\n{traceback.format_exc(limit=3)}', 'erro'))
             feito_audio += item['dur'] or dur
             put(('geral', feito_audio / total_audio * 100, time.time() - t_inicio))
         if self.cancelar.is_set():
-            put(('fim_cancelado', 'Cancelado. O que já terminou ficou salvo.'))
+            put(('fim_cancelado', 'Cancelado. O que já terminou ficou salvo, e o arquivo interrompido continua de onde parou na próxima vez.'))
         else:
             put(('fim', time.time() - t_inicio))
 
@@ -742,8 +805,7 @@ class JanelaBusca:
         topo = tk.Frame(j, bg=CARD)
         topo.pack(fill='x', padx=14, pady=12)
         tk.Label(topo, text='Pasta:', bg=CARD, fg=TINTA2).pack(side='left')
-        base = app._pasta_saida() or (Path(app.cfg.get('ultima_pasta', '')) / 'Transcrições' if app.cfg.get('ultima_pasta') else '')
-        self.v_pasta = tk.StringVar(value=str(base) if base else '')
+        self.v_pasta = tk.StringVar(value=str(app.S.PASTA_DADOS))
         tk.Entry(topo, textvariable=self.v_pasta, bg=CARD2, fg=TINTA, insertbackground=TINTA, relief='flat', width=60,
                  highlightthickness=1, highlightbackground=LINHA).pack(side='left', padx=6, ipady=4)
         app._botao_sec(topo, 'Escolher...', self.escolher).pack(side='left')
@@ -757,7 +819,7 @@ class JanelaBusca:
         e.bind('<Return>', lambda ev: self.buscar())
         e.focus_set()
         app._botao(l2, '🔎  Buscar', self.buscar).pack(side='left')
-        self.l_res = tk.Label(l2, text='Busca em todas as pastas e subpastas (arquivos _dados.json).', bg=CARD, fg=SUAVE, font=(FONTE, 9))
+        self.l_res = tk.Label(l2, text='Busca em todas as transcrições já feitas pelo robô.', bg=CARD, fg=SUAVE, font=(FONTE, 9))
         self.l_res.pack(side='left', padx=12)
         fr = tk.Frame(j, bg=CARD)
         fr.pack(fill='both', expand=True, padx=14, pady=12)
@@ -795,7 +857,7 @@ class JanelaBusca:
             self.l_res.config(text='Pasta não encontrada.')
             return
         n_aulas = n_hits = 0
-        for dj in sorted(pasta.rglob('*_dados.json')):
+        for dj in sorted(list(pasta.rglob('*.json'))):
             try:
                 d = json.load(open(dj, encoding='utf-8'))
             except Exception:
@@ -807,7 +869,7 @@ class JanelaBusca:
             n_aulas += 1
             nome = Path(d.get('arquivo', dj.stem)).stem
             pai = self.tree.insert('', 'end', text=f'{nome}  ({len(hits)})', open=True)
-            html = dj.with_name(dj.name.replace('_dados.json', '_leitor.html'))
+            html = Path(d['leitor']) if d.get('leitor') else dj.with_name(dj.name.replace('_dados.json', '_leitor.html'))
             self.alvos[pai] = (html, hits[0]['ini'])
             for s in hits[:200]:
                 iid = self.tree.insert(pai, 'end', text='', values=(A.fmt(s['ini']), s['txt']))
@@ -819,7 +881,7 @@ class JanelaBusca:
         iid = self.tree.identify_row(e.y)
         if iid in self.alvos:
             html, t = self.alvos[iid]
-            if html.exists():
+            if os.path.exists(self.app.S.caminho_win(html)):
                 self.app.abrir_leitor(html, t)
             else:
                 messagebox.showinfo('Leitor', 'Essa aula não tem Leitor (HTML). Reprocesse com a saída "Leitor interativo" marcada.', parent=self.j)

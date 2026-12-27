@@ -1,5 +1,16 @@
 # Histórico de versões — Transcritor do Futuro?
 
+## 1.0.1 — 27/12/2026
+- Corrigido: erro ao salvar quando o caminho da pasta + nome do arquivo passava de 260 caracteres (limite do Windows).
+  Agora os nomes são encurtados só quando precisa e o robô usa o modo de caminho longo do Windows.
+- Por padrão, os arquivos saem na mesma pasta do áudio, com o mesmo nome, sem criar pasta nova
+  (se marcar só o TXT, sai só o TXT). Continua dando para usar a pasta "Transcrições" ou uma pasta escolhida.
+- A transcrição em si (_dados.json) agora fica na pasta "transcricoes" do robô, não junto das aulas.
+- Continua de onde parou: o andamento é guardado a cada 2 minutos; se cancelar, der erro ou o computador desligar,
+  a próxima transcrição do mesmo arquivo (mesmo modelo e idioma) retoma daquele ponto.
+- Opção "Núcleos" (Automático = núcleos físicos) e aviso quando o modelo está mais lento que o próprio áudio.
+- A busca em todas as aulas agora procura em todas as transcrições já feitas pelo robô.
+
 ## 1.0.0 — 26/12/2026
 Primeira versão do robô (substitui a página no navegador).
 - Transcrição no próprio computador com Whisper (sherpa-onnx), sem limite de duração.
