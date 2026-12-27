@@ -74,24 +74,26 @@ def texto_corrido(segs): return re.sub(r'\s+', ' ', ' '.join(s['txt'] for s in s
 def contar_palavras(segs): return len(texto_corrido(segs).split())
 
 def estrutura_blocos(segs):
-    """Blocos de ~4 min (fecham em fim de frase ou pausa > 5 s) com parágrafos (pausa > 2,5 s ou ~1 min)."""
-    blocos, bl, par, ini_par, ultimo_fim = [], None, [], 0, 0
-    def fecha_par():
-        nonlocal par
-        if par: bl['pars'].append(par)
-        par = []
+    """Blocos curtos, como no TurboScribe: ~20 s a 1 min, fechando numa pausa ou num fim de frase.
+    Cada bloco é um parágrafo (o formato com 'pars' continua, para o Leitor)."""
+    blocos, bl, ultimo_fim = [], None, 0
     for i, s in enumerate(segs):
-        pausa = s['ini'] - ultimo_fim if i else 0
-        fim_frase = bool(par) and re.search(r'[.!?…]$', segs[par[-1]]['txt'].strip())
         if bl is None:
-            bl = {'ini': s['ini'], 'fim': s['fim'], 'pars': []}; ini_par = s['ini']
-        elif (pausa > 5 or (s['ini'] - bl['ini'] > 240 and fim_frase)) and par:
-            fecha_par(); blocos.append(bl); bl = {'ini': s['ini'], 'fim': s['fim'], 'pars': []}; ini_par = s['ini']
-        elif (pausa > 2.5 or s['ini'] - ini_par > 60) and fim_frase:
-            fecha_par(); ini_par = s['ini']
-        par.append(i); bl['fim'] = s['fim']; ultimo_fim = s['fim']
+            bl = {'ini': s['ini'], 'fim': s['fim'], 'pars': [[i]]}; ultimo_fim = s['fim']; continue
+        pausa = s['ini'] - ultimo_fim
+        dur = s['ini'] - bl['ini']
+        ant = segs[i - 1]['txt'].strip()
+        fim_frase = bool(re.search(r'(?<!\.)[.!?]$', ant))  # reticências ("item da...") não contam como fim de frase
+        if (fim_frase and pausa > 1.0 and dur >= 20) or (fim_frase and dur >= 45) or (pausa > 3 and dur >= 20) or dur >= 90 or pausa > 6:
+            blocos.append(bl); bl = {'ini': s['ini'], 'fim': s['fim'], 'pars': [[i]]}
+        else:
+            bl['pars'][0].append(i); bl['fim'] = s['fim']
+        ultimo_fim = s['fim']
     if bl is not None:
-        fecha_par(); blocos.append(bl)
+        if blocos and bl['fim'] - bl['ini'] < 10:  # sobra curtinha no fim: junta com o bloco anterior
+            blocos[-1]['pars'][0].extend(bl['pars'][0]); blocos[-1]['fim'] = bl['fim']
+        else:
+            blocos.append(bl)
     return blocos
 
 def texto_blocos(segs):

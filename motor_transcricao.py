@@ -182,6 +182,63 @@ def carregar_audio(caminho, progresso=None, cancelado=None):
     return audio.astype(np.float32, copy=False)
 
 
+
+# ---------------------------------------------------------------- desempenho no Windows
+def manter_velocidade():
+    """
+    Processadores híbridos (ex.: Intel de 12ª geração em diante, com núcleos rápidos e econômicos):
+    quando a janela sai da frente, o Windows 11 passa o programa para os núcleos econômicos e a
+    transcrição fica bem mais lenta. Aqui o robô pede ao Windows para não fazer isso (desliga o
+    "EcoQoS"/power throttling só deste programa). Em outros sistemas não faz nada.
+    """
+    if os.name != 'nt':
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PPTS(ctypes.Structure):
+            _fields_ = [('Version', wintypes.ULONG), ('ControlMask', wintypes.ULONG), ('StateMask', wintypes.ULONG)]
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k32.SetProcessInformation.restype = wintypes.BOOL
+        st = PPTS(1, 0x1 | 0x4, 0)  # EXECUTION_SPEED + IGNORE_TIMER_RESOLUTION, estado 0 = sempre em alta
+        ok = k32.SetProcessInformation(k32.GetCurrentProcess(), 4, ctypes.byref(st), ctypes.sizeof(st))  # 4 = ProcessPowerThrottling
+        return bool(ok)
+    except Exception:
+        return False
+
+
+def avisos_do_computador():
+    """lista de avisos (memória quase cheia, notebook na bateria). Só no Windows."""
+    avisos = []
+    if os.name != 'nt':
+        return avisos
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class MEM(ctypes.Structure):
+            _fields_ = [('dwLength', wintypes.DWORD), ('dwMemoryLoad', wintypes.DWORD), ('ullTotalPhys', ctypes.c_ulonglong),
+                        ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                        ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+        m = MEM(); m.dwLength = ctypes.sizeof(MEM)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)) and m.dwMemoryLoad >= 85:
+            livre = m.ullAvailPhys / 1024 ** 3
+            avisos.append(f'a memória do computador está em {m.dwMemoryLoad}% (livre: {livre:.1f} GB). Isso deixa a transcrição mais lenta. '
+                          'Feche o navegador e outros programas; se o computador está ligado há dias, reiniciar ajuda.')
+
+        class PWR(ctypes.Structure):
+            _fields_ = [('ACLineStatus', ctypes.c_ubyte), ('BatteryFlag', ctypes.c_ubyte), ('BatteryLifePercent', ctypes.c_ubyte),
+                        ('SystemStatusFlag', ctypes.c_ubyte), ('BatteryLifeTime', wintypes.DWORD), ('BatteryFullLifeTime', wintypes.DWORD)]
+        pw = PWR()
+        if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(pw)) and pw.ACLineStatus == 0:
+            avisos.append('o notebook está na bateria. No carregador ele transcreve mais rápido.')
+    except Exception:
+        pass
+    return avisos
+
 # ---------------------------------------------------------------- transcrição
 _cache = {}
 
@@ -229,6 +286,7 @@ def transcrever(audio, mid='turbo', idioma='pt', progresso=None, cancelado=None,
     inicio_s: continua a partir deste ponto do áudio (para retomar uma transcrição interrompida).
     """
     threads = threads or nucleos_auto()
+    manter_velocidade()
     rec = _reconhecedor(mid, idioma, threads)
     vad = _vad(threads)
     total = len(audio) / TAXA

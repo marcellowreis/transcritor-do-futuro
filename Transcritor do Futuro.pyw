@@ -65,9 +65,17 @@ CONTINUAR DE ONDE PAROU
    desligar, na próxima vez ele continua daquele ponto (no mesmo modelo e idioma).
 
 VELOCIDADE
-   Depende do processador. Em computador mais antigo, prefira o modelo "Rápido (base)".
+   Depende do processador: tudo roda no seu computador, sem servidor. Em computador
+   mais antigo, prefira o modelo "Rápido (base)". Deixe o notebook no carregador e, numa
+   aula longa, feche o que não estiver usando. O robô avisa se a memória estiver quase cheia.
    "Núcleos": deixe em Automático; se quiser, teste outros números e compare a velocidade
    que aparece na tela (ex.: "1.5x o tempo real").
+
+DICIONÁRIO DE CORREÇÕES
+   O Whisper erra siglas sempre do mesmo jeito (ex.: "CBS e BS" no lugar de "CBS e IBS").
+   O robô corrige isso pelo arquivo correcoes.txt (botão "Editar..." ou Ferramentas).
+   Uma troca por linha:  errado => certo. Depois de editar, transcreva de novo com
+   "Reaproveitar" marcado: ele refaz as saídas em segundos, já corrigidas.
 
 REAPROVEITAR
    Se o arquivo já foi transcrito, o robô reaproveita a transcrição e só refaz resumo,
@@ -108,7 +116,7 @@ class App:
 
     def _salvar_config(self):
         cfg = {'modelo': self.v_modelo.get(), 'idioma': self.v_idioma.get(), 'nucleos': self.v_nucleos.get(), 'resumo_on': self.v_resumo.get(), 'K': self.v_K.get(),
-               'quiz_on': self.v_quiz.get(), 'N': self.v_N.get(), 'reaproveitar': self.v_reap.get(), 'pasta_modo': self.v_pasta_modo.get(),
+               'quiz_on': self.v_quiz.get(), 'N': self.v_N.get(), 'reaproveitar': self.v_reap.get(), 'corrigir': self.v_corrigir.get(), 'pasta_modo': self.v_pasta_modo.get(),
                'pasta_saida': self.v_pasta.get(), 'saidas': {k: v.get() for k, v in self.v_saidas.items()}, 'ultima_pasta': self.cfg.get('ultima_pasta', '')}
         try:
             json.dump(cfg, open(ARQ_CONFIG, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -181,6 +189,7 @@ class App:
         menu.add_cascade(label='Modelos', menu=m_mod)
         m_fer = tk.Menu(menu, tearoff=0)
         m_fer.add_command(label='Buscar em todas as transcrições...    F3', command=self.janela_busca)
+        m_fer.add_command(label='Editar dicionário de correções...', command=self.editar_correcoes)
         menu.add_cascade(label='Ferramentas', menu=m_fer)
         m_aj = tk.Menu(menu, tearoff=0)
         m_aj.add_command(label='Como usar    F1', command=self.ajuda)
@@ -317,6 +326,9 @@ class App:
         tk.Label(g2, text='perguntas', bg=CARD, fg=TINTA2).grid(row=1, column=2, sticky='w')
         self.v_reap = tk.BooleanVar(value=self.cfg.get('reaproveitar', True))
         ttk.Checkbutton(g2, text='Reaproveitar transcrição já feita', variable=self.v_reap).grid(row=2, column=0, columnspan=3, sticky='w', pady=3)
+        self.v_corrigir = tk.BooleanVar(value=self.cfg.get('corrigir', True))
+        ttk.Checkbutton(g2, text='Corrigir siglas (dicionário)', variable=self.v_corrigir).grid(row=3, column=0, columnspan=2, sticky='w', pady=3)
+        ttk.Button(g2, text='Editar...', command=self.editar_correcoes).grid(row=3, column=2, sticky='w', padx=6)
 
         tk.Frame(b2, bg=LINHA, height=1).pack(fill='x', pady=10)
         tk.Label(b2, text='Arquivos de saída', bg=CARD, fg=TINTA2).pack(anchor='w')
@@ -589,8 +601,23 @@ class App:
 
     def opcoes(self):
         o = {k: v.get() for k, v in self.v_saidas.items()}
-        o.update(K=int(self.v_K.get()), N=int(self.v_N.get()), resumo_on=self.v_resumo.get(), quiz_on=self.v_quiz.get(), pasta_modo=self._modo_pasta(), pasta_saida=self._pasta_saida())
+        o.update(corrigir=self.v_corrigir.get(), K=int(self.v_K.get()), N=int(self.v_N.get()), resumo_on=self.v_resumo.get(), quiz_on=self.v_quiz.get(), pasta_modo=self._modo_pasta(), pasta_saida=self._pasta_saida())
         return o
+
+    def editar_correcoes(self):
+        import correcoes as C
+        arq = C.garantir_arquivo()
+        try:
+            if sys.platform.startswith('win'):
+                subprocess.Popen(['notepad.exe', str(arq)])
+            elif sys.platform == 'darwin':
+                subprocess.Popen(['open', '-t', str(arq)])
+            else:
+                subprocess.Popen(['xdg-open', str(arq)])
+        except Exception as e:
+            messagebox.showerror('Dicionário', f'Não consegui abrir o arquivo:\n{arq}\n\n{e}')
+            return
+        self.escrever('Dicionário aberto. Depois de salvar, transcreva de novo com "Reaproveitar" marcado para aplicar as correções.')
 
     def iniciar(self):
         if self.rodando:
@@ -619,6 +646,9 @@ class App:
         nome_modelo = self.v_modelo.get().split(' — ')[0]
         threads = self._threads()
         self.escrever(f'Usando {threads} núcleo(s) do processador · modelo {nome_modelo}.')
+        if not (reap and not precisa_modelo):
+            for aviso in self.M.avisos_do_computador():
+                self.escrever('Aviso: ' + aviso, 'erro')
         threading.Thread(target=self._trabalho, args=(pend, mid, nome_modelo, idioma, opc, reap, threads), daemon=True).start()
 
     def cancelar_tudo(self):
@@ -697,6 +727,8 @@ class App:
                 item['leitor'] = r['arquivos'].get('leitor')
                 item['status'] = 'ok'
                 nf = len(r['analise']['fatos']['lista'])
+                if r.get('correcoes'):
+                    put(('log', f'    dicionário: {r["correcoes"]} correção(ões) de siglas e termos.', None))
                 put(('item', iid, f'✓ pronto · {len(r["arquivos"])} arquivo(s) · {nf} fato(s)', 'ok'))
                 put(('log', f'    salvo em: {r["pasta"]}', None))
             except M.Cancelado:

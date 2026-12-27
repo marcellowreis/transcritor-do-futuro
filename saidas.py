@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import analise as A
+import correcoes as C
 from versao import VERSAO
 
 PASTA_APP = Path(__file__).resolve().parent
@@ -154,7 +155,8 @@ def gerar_saidas(arquivo, dados, opcoes):
     pasta = pasta_destino(arquivo, modo, outra)
     os.makedirs(caminho_win(pasta), exist_ok=True)
     nome = prefixo_arquivos(arquivo, modo, outra)
-    segs = A.dividir_segmentos(dados['segs'])
+    brutos, n_corr = (C.corrigir_segmentos(dados['segs']) if opcoes.get('corrigir', True) else (dados['segs'], 0))
+    segs = A.dividir_segmentos(C.ajustar_pontuacao(brutos))
     dur = dados.get('duracao') or (segs[-1]['fim'] if segs else 0)
     K, N = int(opcoes.get('K', 4)), int(opcoes.get('N', 5))
     quer_resumo = opcoes.get('resumo_on', True) and (opcoes.get('resumo') or opcoes.get('leitor'))
@@ -186,4 +188,4 @@ def gerar_saidas(arquivo, dados, opcoes):
         modelo_html = (PASTA_APP / 'leitor_template.html').read_text(encoding='utf-8')
         grava('leitor', '_leitor.html', modelo_html.replace('__DADOS__', js))
     marcar_leitor(arquivo, feitos.get('leitor'))
-    return {'pasta': pasta, 'arquivos': feitos, 'analise': an, 'segs': segs}
+    return {'pasta': pasta, 'arquivos': feitos, 'analise': an, 'segs': segs, 'correcoes': n_corr}

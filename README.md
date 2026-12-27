@@ -57,6 +57,16 @@ O andamento de transcrições interrompidas fica em `recuperacao`.
 - **IA em um clique**: copia o prompt e abre o Claude, o ChatGPT ou o Gemini; cole a resposta de volta e o resumo/quiz são reescritos.
 - O Leitor aponta para o áudio original. Se você mover o áudio, ele oferece "Localizar o áudio".
 
+## Dicionário de correções
+O Whisper erra siglas e termos técnicos sempre do mesmo jeito (ex.: "CBS e BS" no lugar de "CBS e IBS").
+O robô corrige isso pelo arquivo `correcoes.txt`, criado na pasta do robô na primeira vez. Para abrir: botão
+**Editar...** (ao lado de "Corrigir siglas") ou **Ferramentas > Editar dicionário de correções**.
+
+- Uma troca por linha: `errado => certo` (ex.: `Sexta básica => Cesta básica`).
+- Vale a palavra inteira e não liga para maiúscula/minúscula. As trocas são feitas de cima para baixo.
+- A transcrição guardada continua original. Depois de editar, transcreva de novo com **Reaproveitar** marcado:
+  ele refaz o TXT, o Leitor, o resumo e o quiz em segundos, já corrigidos.
+
 ## Outras funções
 - **Reaproveitar transcrição já feita**: refaz só resumo, quiz e saídas (segundos, em vez de minutos).
 - **Continuar de onde parou**: o andamento é guardado a cada 2 minutos; se cancelar, der erro ou o computador desligar, ele retoma dali.
@@ -72,6 +82,7 @@ Ctrl+O adicionar · F5 transcrever · F3 buscar · F1 ajuda · ESC sair
 | `motor_transcricao.py` | modelos, leitura do áudio, detector de fala e Whisper |
 | `analise.py` | blocos de texto, legenda, fatos citados, resumo, quiz, prompt |
 | `saidas.py` | grava os arquivos de saída e o Leitor |
+| `correcoes.py`, `correcoes.txt` | dicionário de correções (o .txt é criado sozinho e você pode editar) |
 | `leitor_template.html` | modelo do Leitor interativo |
 | `versao.py`, `CHANGELOG.md` | versão e histórico |
 | `config.json` | suas últimas opções (criado sozinho) |
@@ -83,5 +94,9 @@ Ctrl+O adicionar · F5 transcrever · F3 buscar · F1 ajuda · ESC sair
 - A transcrição automática erra algumas palavras (nomes próprios, siglas). Os fatos citados só são tão bons
   quanto a transcrição: se o Whisper ouvir "2020" em vez de "2025", o fato sai com 2020.
 - O resumo e o quiz automáticos escolhem frases do próprio áudio; para texto reescrito, use a IA em um clique.
-- Velocidade depende do processador. Em computador mais antigo, use o modelo Rápido; o robô avisa quando o Preciso
-  estiver mais lento que o próprio áudio. A opção "Núcleos" em Automático costuma ser a melhor.
+- **Não é tão rápido quanto sites como o TurboScribe.** Lá o áudio vai para um servidor potente; aqui tudo roda no
+  seu computador, então a velocidade depende da máquina. Em troca: grátis, sem limite de minutos e o áudio não sai do PC.
+- Em computador mais antigo, use o modelo Rápido; o robô avisa quando o Preciso estiver mais lento que o próprio áudio.
+  A opção "Núcleos" em Automático costuma ser a melhor.
+- Dicas de velocidade: deixe o notebook no carregador, feche o navegador e outros programas numa aula longa e, se o
+  computador está ligado há dias, reinicie antes. O robô avisa quando a memória está quase cheia ou está na bateria.

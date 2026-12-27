@@ -1,5 +1,23 @@
 # Histórico de versões — Transcritor do Futuro?
 
+## 1.1.0 — 27/12/2026
+- Novo: dicionário de correções (correcoes.txt, botão "Editar..." ou Ferramentas > Editar dicionário de correções).
+  Corrige as siglas e termos que o Whisper erra sempre do mesmo jeito: "CBS e BS" -> "CBS e IBS", "Sexta básica" ->
+  "Cesta básica", "fisicofins" -> "PIS/Cofins", "Anbisa" -> "Anvisa", "MCM/NCN/LCM" -> "NCM", "SEBAS" -> "CEBAS",
+  "C-Class Trib" -> "cClassTrib", "Nexo 5" -> "Anexo 5" e outros. Você pode incluir os seus (errado => certo).
+  As trocas valem para o TXT, a legenda, o Leitor, o resumo, os fatos e o quiz; a transcrição guardada continua original,
+  então, depois de editar o dicionário, basta transcrever de novo com "Reaproveitar" marcado.
+- TXT em blocos mais curtos, como no TurboScribe: de ~20 s a 1 min, quebrando nas pausas (antes eram blocos de ~4 min).
+- Pontuação: tira o ponto que aparecia no meio da frase quando o áudio era cortado numa pausa
+  ("aula de número 6. aqui dos regimes" vira "aula de número 6 aqui dos regimes").
+- Novo: tira repetições em sequência que o Whisper às vezes gera ("Tá? Tá? Tá? Tá?" vira "Tá?").
+- Processadores híbridos (Intel de 12ª geração em diante, com núcleos rápidos e econômicos): o robô pede ao Windows
+  para não tratá-lo como programa de segundo plano, para não perder velocidade com a janela minimizada.
+  No teste de 27/12/2026 caía de 1.2x para 0.7x o tempo real depois de sair da janela.
+- Avisos antes de transcrever: memória do computador acima de 85% e notebook na bateria.
+- Ajuda (F1) e README: explica que tudo roda no seu computador, sem servidor (por isso não é tão rápido quanto sites
+  como o TurboScribe), e dá dicas de velocidade.
+
 ## 1.0.2 — 27/12/2026
 - Corrigido: número que não é ano virava "fato" e pergunta do quiz (ex.: "aula de número 6" ouvido como "aula de 2006").
   Agora um ano só conta quando aparece num jeito de falar de data ou prazo ("em 2027", "até 2033", "a partir de 2026",
@@ -34,5 +52,13 @@ Primeira versão do robô (substitui a página no navegador).
 - Buscar em todas as transcrições de uma pasta (F3), abrindo o Leitor no minuto encontrado.
 - Filtro de "alucinações" comuns do Whisper em silêncio/música.
 
-## Próxima versão (planejado)
+## Próximas versões (planejado)
 - Gravar o som do computador ou do microfone e mandar direto para a fila.
+- Testar se 4 núcleos rendem mais que 6 nos processadores híbridos e ajustar o "Automático".
+- Lista de palavras do assunto direto no Whisper: o motor atual (sherpa-onnx) não aceita; o dicionário faz esse papel.
+
+## Ideias (memorização)
+- Cards (flashcards) com "sabia / errei" e revisão espaçada ("Revisão do dia" com os cards vencidos).
+- Ligue os pares (termo x o que diz).
+- Linha do tempo embaralhada (colocar datas e prazos em ordem).
+- Complete a frase (palavra-chave faltando).
